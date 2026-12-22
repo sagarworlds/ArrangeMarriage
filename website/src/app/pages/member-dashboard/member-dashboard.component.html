@@ -1,0 +1,78 @@
+<div class="dashboard">
+  <h2>Welcome, {{ userProfile?.fullName || authService.currentUser()?.username }}</h2>
+
+  <div *ngIf="!userProfile" class="notice-banner">
+    You haven't created your profile yet. <a routerLink="/profile/edit">Complete your profile & partner preferences</a> to unlock matchmaking.
+  </div>
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+  <div *ngIf="statusMessage" class="success-banner">{{ statusMessage }}</div>
+
+  <div class="stats">
+    <div class="card">Matches: {{ matches.length }}</div>
+    <div class="card">Proposals Sent: {{ proposalsSent.length }}</div>
+    <div class="card">Proposals Received: {{ proposalsReceived.length }}</div>
+    <div class="card">Meetings: {{ meetings.length }}</div>
+  </div>
+
+  <div class="actions">
+    <button (click)="loadDashboard()" class="btn-primary">Refresh Dashboard</button>
+    <button routerLink="/matches" class="btn-secondary">Browse Matches</button>
+    <button routerLink="/profile/edit" class="btn-secondary">Edit Profile</button>
+    <button routerLink="/messages" class="btn-secondary">Messages</button>
+    <button routerLink="/payments" class="btn-secondary">Payments</button>
+  </div>
+
+  <div class="section" *ngIf="proposalsReceived.length > 0">
+    <h3>Received Proposals</h3>
+    <div *ngFor="let p of proposalsReceived" class="list-item">
+      <div>
+        <strong>From:</strong> {{ p.senderId }} &middot;
+        <strong>Status:</strong> {{ proposalLabel(p.status) }}
+        <div *ngIf="p.notes" class="muted">{{ p.notes }}</div>
+      </div>
+      <div class="btn-group" *ngIf="canRespond(p)">
+        <button (click)="respondToProposal(p, ProposalStatus.Viewed)" class="btn-small">Mark Viewed</button>
+        <button (click)="respondToProposal(p, ProposalStatus.Accepted)" class="btn-small accept">Accept</button>
+        <button (click)="respondToProposal(p, ProposalStatus.Rejected)" class="btn-small reject">Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" *ngIf="meetings.length > 0">
+    <h3>My Meetings & Feedback</h3>
+    <div *ngFor="let m of meetings" class="list-item column-item">
+      <div>
+        <strong>Date:</strong> {{ m.meetingDate | date: 'medium' }} &middot;
+        <strong>Venue:</strong> {{ m.venue || (m.isOnline ? 'Online' : 'TBD') }} &middot;
+        <strong>Status:</strong> {{ meetingLabel(m.status) }}
+      </div>
+      <div class="feedback-row">
+        <label>
+          Rating:
+          <select [(ngModel)]="feedbackRatings[m.meetingId]">
+            <option [ngValue]="5">5 - Excellent</option>
+            <option [ngValue]="4">4 - Good</option>
+            <option [ngValue]="3">3 - Okay</option>
+            <option [ngValue]="2">2 - Fair</option>
+            <option [ngValue]="1">1 - Poor</option>
+          </select>
+        </label>
+        <input [(ngModel)]="feedbackComments[m.meetingId]" placeholder="Share meeting feedback..." />
+        <button (click)="submitFeedback(m.meetingId)" class="btn-small">Submit Feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" *ngIf="matches.length > 0">
+    <h3>Top Suggested Matches</h3>
+    <div *ngFor="let match of matches" class="match-item">
+      <div>
+        <strong>{{ match.fullName }}</strong>
+        <span *ngIf="match.matchScore != null"> ({{ match.matchScore }}% Match)</span>
+        <span *ngIf="match.horoscopeMatchScore != null"> &middot; {{ match.horoscopeMatchScore }}/36 Gunas</span>
+        <div class="muted">{{ match.religion || 'N/A' }} &middot; {{ match.education || 'N/A' }} &middot; {{ match.city || '' }}</div>
+      </div>
+      <button (click)="sendProposal(match.userId)" class="btn-primary">Send Proposal</button>
+    </div>
+  </div>
+</div>

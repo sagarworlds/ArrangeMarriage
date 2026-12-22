@@ -18,17 +18,20 @@ namespace ArrangeMarriage.API.Controllers
         private readonly IUserService _userService;
         private readonly IPasswordHasher _passwordHasher;
         private readonly ITokenService _tokenService;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<UserController> _logger;
 
         public UserController(
             IUserService userService,
             IPasswordHasher passwordHasher,
             ITokenService tokenService,
+            INotificationService notificationService,
             ILogger<UserController> logger)
         {
             _userService = userService;
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -79,6 +82,19 @@ namespace ArrangeMarriage.API.Controllers
         {
             var result = await _userService.VerifyUserAsync(id);
             if (!result) return NotFound();
+
+            var user = await _userService.GetUserByIdAsync(id);
+            if (user != null)
+            {
+                await _notificationService.SendEmailAsync(
+                    user.Email,
+                    "Account Verified",
+                    $"Hi {user.Username}, your Marriage Arranger account is now verified.");
+                await _notificationService.SendSmsAsync(
+                    user.PhoneNumber,
+                    "Your Marriage Arranger account has been verified.");
+            }
+
             return Ok("User verified successfully");
         }
 

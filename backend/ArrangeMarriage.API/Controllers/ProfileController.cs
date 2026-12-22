@@ -75,6 +75,17 @@ namespace ArrangeMarriage.API.Controllers
             return Ok("Family details updated successfully");
         }
 
+        [HttpGet("family/{profileId}")]
+        public async Task<IActionResult> GetFamily(Guid profileId)
+        {
+            var denied = await DenyUnlessProfileAccessibleAsync(profileId);
+            if (denied != null) return denied;
+
+            var detail = await _profileService.GetFamilyDetailsByProfileIdAsync(profileId);
+            if (detail == null) return NotFound("Family details not found.");
+            return Ok(detail);
+        }
+
         [HttpPut("preferences")]
         public async Task<IActionResult> UpdatePreferences([FromBody] PartnerPreference preference)
         {
@@ -84,6 +95,17 @@ namespace ArrangeMarriage.API.Controllers
             var saved = await _profileService.UpdatePreferencesAsync(preference);
             if (!saved) return NotFound("Profile not found.");
             return Ok("Preferences updated successfully");
+        }
+
+        [HttpGet("preferences/{profileId}")]
+        public async Task<IActionResult> GetPreferences(Guid profileId)
+        {
+            var denied = await DenyUnlessProfileAccessibleAsync(profileId);
+            if (denied != null) return denied;
+
+            var preference = await _profileService.GetPreferencesByProfileIdAsync(profileId);
+            if (preference == null) return NotFound("Preferences not found.");
+            return Ok(preference);
         }
 
         /// <summary>

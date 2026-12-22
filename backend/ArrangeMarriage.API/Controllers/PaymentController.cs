@@ -21,13 +21,21 @@ namespace ArrangeMarriage.API.Controllers
     public class PaymentController : ControllerBase
     {
         private readonly IPaymentService _paymentService;
-
+        private readonly IUserService _userService;
+        private readonly INotificationService _notificationService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<PaymentController> _logger;
 
-        public PaymentController(IPaymentService paymentService, IConfiguration configuration, ILogger<PaymentController> logger)
+        public PaymentController(
+            IPaymentService paymentService,
+            IUserService userService,
+            INotificationService notificationService,
+            IConfiguration configuration,
+            ILogger<PaymentController> logger)
         {
             _paymentService = paymentService;
+            _userService = userService;
+            _notificationService = notificationService;
             _configuration = configuration;
             _logger = logger;
         }
@@ -103,6 +111,7 @@ namespace ArrangeMarriage.API.Controllers
             {
                 var result = await _paymentService.UpdatePaymentStatusAsync(paymentId, PaymentStatus.Paid, payload.TransactionId);
                 if (!result) return NotFound("Payment record not found");
+                await NotifyPaymentOwnerAsync(paymentId, PaymentStatus.Paid);
             }
 
             return Ok(new { Received = true });
@@ -136,7 +145,22 @@ namespace ArrangeMarriage.API.Controllers
         {
             var result = await _paymentService.UpdatePaymentStatusAsync(request.PaymentId, request.Status, request.TransactionId);
             if (!result) return NotFound();
+            await NotifyPaymentOwnerAsync(request.PaymentId, request.Status);
             return Ok("Payment status updated successfully");
+        }
+
+        private async Task NotifyPaymentOwnerAsync(Guid paymentId, PaymentStatus status)
+        {
+            var payment = await _paymentService.GetPaymentByIdAsync(paymentId);
+            if (payment == null) return;
+            var owner = await _userService.GetUserByIdAsync(payment.UserId);
+            if (owner != null)
+            {
+                await _notificationService.SendEmailAsync(
+                    owner.Email,
+                    "Payment Status Update",
+                    $"Your payment of INR {payment.Amount:F2} is now {status}.");
+            }
         }
 
         [HttpGet("receipt/{paymentId}")]

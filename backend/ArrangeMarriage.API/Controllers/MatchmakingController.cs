@@ -29,11 +29,16 @@ namespace ArrangeMarriage.API.Controllers
 
         private readonly IMatchmakingService _matchmakingService;
         private readonly IUserService _userService;
+        private readonly INotificationService _notificationService;
 
-        public MatchmakingController(IMatchmakingService matchmakingService, IUserService userService)
+        public MatchmakingController(
+            IMatchmakingService matchmakingService,
+            IUserService userService,
+            INotificationService notificationService)
         {
             _matchmakingService = matchmakingService;
             _userService = userService;
+            _notificationService = notificationService;
         }
 
         [HttpGet("search/{userId}")]
@@ -50,9 +55,14 @@ namespace ArrangeMarriage.API.Controllers
         {
             if (!User.CanAccessUser(request.SenderId)) return Forbid();
             if (request.SenderId == request.ReceiverId) return BadRequest("You cannot send a proposal to yourself.");
-            if (await _userService.GetUserByIdAsync(request.ReceiverId) == null) return NotFound("Receiver not found.");
+            var receiver = await _userService.GetUserByIdAsync(request.ReceiverId);
+            if (receiver == null) return NotFound("Receiver not found.");
 
             var proposal = await _matchmakingService.SendProposalAsync(request.SenderId, request.ReceiverId, request.Notes);
+            await _notificationService.SendEmailAsync(
+                receiver.Email,
+                "New Match Proposal Received",
+                "You have received a new marriage proposal. Log in to review and respond.");
             return Ok(proposal);
         }
 
@@ -74,6 +84,16 @@ namespace ArrangeMarriage.API.Controllers
 
             var result = await _matchmakingService.UpdateProposalStatusAsync(request.ProposalId, request.Status);
             if (!result) return NotFound();
+
+            var sender = await _userService.GetUserByIdAsync(proposal.SenderId);
+            if (sender != null)
+            {
+                await _notificationService.SendEmailAsync(
+                    sender.Email,
+                    "Proposal Status Updated",
+                    $"Your proposal status is now: {request.Status}.");
+            }
+
             return Ok("Proposal status updated successfully");
         }
 

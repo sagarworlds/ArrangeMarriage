@@ -1,0 +1,56 @@
+<div class="page-container">
+  <h1 class="title">Payment Management</h1>
+
+  <div class="lookup-bar">
+    <input [(ngModel)]="lookupUserId" placeholder="Filter or record payment by Member User ID (GUID)" />
+    <button (click)="loadUserPayments()" class="pay-btn" [disabled]="isLoading">
+      {{ isLoading ? 'Loading...' : 'Filter by User' }}
+    </button>
+    <button (click)="loadAllPayments()" class="btn-muted" [disabled]="isLoading">All Payments</button>
+  </div>
+
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+  <div *ngIf="statusMessage" class="success-banner">{{ statusMessage }}</div>
+
+  <div *ngIf="lookupUserId.trim()" class="offline-box">
+    <h3>Record Offline Payment (Staff)</h3>
+    <div class="offline-fields">
+      <input type="number" [(ngModel)]="offlineAmount" min="1" placeholder="Amount" />
+      <select [(ngModel)]="offlineType">
+        <option [ngValue]="PaymentType.Cash">Cash</option>
+        <option [ngValue]="PaymentType.UPI">UPI</option>
+        <option [ngValue]="PaymentType.Card">Card</option>
+        <option [ngValue]="PaymentType.NetBanking">NetBanking</option>
+      </select>
+      <input [(ngModel)]="offlineFeeType" placeholder="Fee Type" />
+      <button (click)="recordOfflinePayment()" class="pay-btn">Record as Paid</button>
+    </div>
+  </div>
+
+  <div class="payment-grid">
+    <div class="payment-card" *ngFor="let p of payments">
+      <div class="payment-info">
+        <h3>₹{{ p.amount }} ({{ typeLabel(p.type) }})</h3>
+        <p><strong>ID:</strong> {{ p.paymentId }}</p>
+        <p><strong>Fee Type:</strong> {{ p.feeType || 'N/A' }}</p>
+        <p *ngIf="p.transactionId"><strong>Txn:</strong> {{ p.transactionId }}</p>
+        <span [class]="statusClass(p)">{{ statusLabel(p.status) }}</span>
+      </div>
+      <div class="card-actions">
+        <input [(ngModel)]="transactionInputs[p.paymentId]" placeholder="Transaction ID (optional)" />
+        <div class="btn-row">
+          <button (click)="updateStatus(p.paymentId, PaymentStatus.Paid)" class="pay-btn" *ngIf="p.status !== PaymentStatus.Paid">
+            Mark Paid
+          </button>
+          <button (click)="updateStatus(p.paymentId, PaymentStatus.Overdue)" class="btn-muted" *ngIf="p.status === PaymentStatus.Pending">
+            Mark Overdue
+          </button>
+          <button (click)="downloadReceipt(p.paymentId)" class="btn-muted">Receipt PDF</button>
+        </div>
+      </div>
+    </div>
+    <p *ngIf="!isLoading && lookupUserId.trim() && payments.length === 0" class="muted">
+      No payments found for this user.
+    </p>
+  </div>
+</div>

@@ -1,0 +1,72 @@
+<div class="page-container">
+  <h1>Membership Plans</h1>
+  <p>Choose the plan that best fits your needs.</p>
+
+  <div *ngIf="errorMessage" style="background: #ffebee; color: #c62828; padding: 0.75rem; border-radius: 6px; max-width: 700px; margin: 0 auto 1rem;">
+    {{ errorMessage }}
+  </div>
+  <div *ngIf="statusMessage" style="background: #e8f5e9; color: #2e7d32; padding: 0.75rem; border-radius: 6px; max-width: 700px; margin: 0 auto 1rem;">
+    {{ statusMessage }}
+  </div>
+
+  <div class="pricing-table" *ngIf="packages.length > 0; else defaultPlans">
+    <div class="plan" *ngFor="let pkg of packages">
+      <h3>{{ pkg.name }}</h3>
+      <div class="price">₹{{ pkg.price }}</div>
+      <p *ngIf="pkg.description">{{ pkg.description }}</p>
+      <p>{{ pkg.durationDays }} Days</p>
+      <button *ngIf="authService.isAuthenticated(); else registerBtn" (click)="subscribe(pkg.packageId)">
+        Subscribe
+      </button>
+      <ng-template #registerBtn>
+        <button routerLink="/register">Get Started</button>
+      </ng-template>
+    </div>
+  </div>
+
+  <ng-template #defaultPlans>
+    <div class="pricing-table">
+      <div class="plan basic">
+        <h3>Basic</h3>
+        <div class="price">₹5,000</div>
+        <ul>
+          <li>Profile Creation</li>
+          <li>5 Suggested Matches/Month</li>
+          <li>Standard Support</li>
+        </ul>
+        <button [routerLink]="authService.isAuthenticated() ? '/payments' : '/register'">Get Started</button>
+      </div>
+      <div class="plan premium popular">
+        <h3>Premium</h3>
+        <div class="price">₹15,000</div>
+        <ul>
+          <li>Unlimited Matches</li>
+          <li>Priority Recommendations</li>
+          <li>Personal Matchmaker Access</li>
+          <li>Profile Highlighting</li>
+        </ul>
+        <button [routerLink]="authService.isAuthenticated() ? '/payments' : '/register'">Go Premium</button>
+      </div>
+      <div class="plan vip">
+        <h3>VIP</h3>
+        <div class="price">₹50,000</div>
+        <ul>
+          <li>Dedicated VIP Consultant</li>
+          <li>Full Family Consultation</li>
+          <li>Direct Contact Access</li>
+          <li>Elite Verified Profiles Only</li>
+        </ul>
+        <button [routerLink]="authService.isAuthenticated() ? '/payments' : '/register'">Join VIP</button>
+      </div>
+    </div>
+  </ng-template>
+
+  <div *ngIf="subscriptions.length > 0" style="max-width: 780px; margin: 2rem auto 0; text-align: left;">
+    <h2>My Subscriptions</h2>
+    <div *ngFor="let s of subscriptions" style="padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 0.5rem; background: #fff;">
+      <strong>{{ s.package?.name || s.packageId }}</strong> &middot;
+      <span>Status: {{ s.paymentStatus }}</span> &middot;
+      <span>{{ s.startDate | date: 'mediumDate' }} to {{ s.endDate | date: 'mediumDate' }}</span>
+    </div>
+  </div>
+</div>

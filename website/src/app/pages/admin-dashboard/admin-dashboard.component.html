@@ -1,0 +1,118 @@
+<div class="admin-container">
+  <h1>Matchmaker Admin Panel</h1>
+
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+  <div *ngIf="statusMessage" class="success-banner">{{ statusMessage }}</div>
+
+  <div class="kpis">
+    <div class="kpi-box">Total Users: {{ overview?.totalUsers ?? candidates.length }}</div>
+    <div class="kpi-box">Pending Verifications: {{ overview?.unverifiedUsers ?? candidates.length }}</div>
+    <div class="kpi-box">Pending Payments: {{ overview?.pendingPaymentsCount ?? 0 }}</div>
+    <div class="kpi-box">Successful Marriages: {{ overview?.successfulMarriages ?? 0 }}</div>
+    <div class="kpi-box"><a routerLink="/admin/candidates">Manage Candidates</a></div>
+    <div class="kpi-box"><a routerLink="/admin/payments">Manage Payments</a></div>
+    <div class="kpi-box"><a routerLink="/admin/reports">View Reports</a></div>
+  </div>
+
+  <div class="management">
+    <div class="section-header">
+      <h2>Pending Account Verifications</h2>
+      <button (click)="loadCandidates()" class="btn-primary">Refresh List</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of candidates">
+          <td>{{ c.username }}</td>
+          <td>{{ c.email }}</td>
+          <td>{{ c.phoneNumber }}</td>
+          <td>{{ roleLabel(c.role) }}</td>
+          <td>{{ c.isVerified ? 'Verified' : 'Pending' }}</td>
+          <td><button (click)="verify(c.userId)" class="btn-verify">Verify</button></td>
+        </tr>
+        <tr *ngIf="candidates.length === 0">
+          <td colspan="6" style="text-align: center;">All accounts are currently verified.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="management">
+    <h2>Proposal & Meeting Coordination</h2>
+    <div class="inline-form">
+      <input [(ngModel)]="memberUserId" placeholder="Member User ID (GUID)" />
+      <button (click)="loadMemberWorkflow()" class="btn-primary">Load Member Proposals & Meetings</button>
+    </div>
+
+    <div *ngIf="memberProposals.length > 0" class="sub-block">
+      <h3>Proposals</h3>
+      <table>
+        <thead>
+          <tr><th>Proposal ID</th><th>Sender</th><th>Receiver</th><th>Status</th><th>Staff Action</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of memberProposals">
+            <td>{{ p.proposalId }}</td>
+            <td>{{ p.senderId }}</td>
+            <td>{{ p.receiverId }}</td>
+            <td>{{ proposalLabel(p.status) }}</td>
+            <td>
+              <button (click)="updateProposalStage(p.proposalId, ProposalStatus.MeetingArranged)" class="btn-small">Arrange Meeting</button>
+              <button (click)="updateProposalStage(p.proposalId, ProposalStatus.Finalized)" class="btn-small">Finalize</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="memberMeetings.length > 0" class="sub-block">
+      <h3>Meetings</h3>
+      <table>
+        <thead>
+          <tr><th>Meeting ID</th><th>Date</th><th>Venue</th><th>Status</th><th>Staff Action</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of memberMeetings">
+            <td>{{ m.meetingId }}</td>
+            <td>{{ m.meetingDate | date: 'medium' }}</td>
+            <td>{{ m.venue || (m.isOnline ? 'Online' : 'TBD') }}</td>
+            <td>{{ meetingLabel(m.status) }}</td>
+            <td>
+              <button (click)="updateMeetingStatus(m.meetingId, MeetingStatus.Completed)" class="btn-small">Complete</button>
+              <button (click)="updateMeetingStatus(m.meetingId, MeetingStatus.Cancelled)" class="btn-small">Cancel</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="forms-grid">
+      <form (ngSubmit)="scheduleMeeting()" class="staff-card">
+        <h3>Schedule Meeting</h3>
+        <input [(ngModel)]="scheduleProposalId" name="scheduleProposalId" placeholder="Proposal ID (GUID)" required />
+        <input [(ngModel)]="scheduleDate" name="scheduleDate" type="datetime-local" required />
+        <input [(ngModel)]="scheduleVenue" name="scheduleVenue" placeholder="Venue / Video Link" />
+        <label><input type="checkbox" [(ngModel)]="scheduleOnline" name="scheduleOnline" /> Online Meeting</label>
+        <button type="submit" class="btn-primary">Schedule Meeting</button>
+      </form>
+
+      <form (ngSubmit)="recordSuccess()" class="staff-card">
+        <h3>Record Marriage Success</h3>
+        <input [(ngModel)]="successProposalId" name="successProposalId" placeholder="Proposal ID (GUID)" required />
+        <input [(ngModel)]="successBrideId" name="successBrideId" placeholder="Bride User ID (GUID)" required />
+        <input [(ngModel)]="successGroomId" name="successGroomId" placeholder="Groom User ID (GUID)" required />
+        <input [(ngModel)]="successFeeAmount" name="successFeeAmount" type="number" min="0" placeholder="Success Fee (₹)" />
+        <button type="submit" class="btn-primary">Record Marriage Success</button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,96 @@
+<div class="page-container">
+  <h1 class="title">Candidate & Document Verification</h1>
+
+  <div class="toolbar">
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <button (click)="loadCandidates()" class="refresh-btn" [disabled]="isLoading">
+        {{ isLoading ? 'Loading...' : 'Refresh List' }}
+      </button>
+      <label>
+        <input type="checkbox" [(ngModel)]="showOnlyUnverified" (ngModelChange)="loadCandidates()" />
+        Show only unverified
+      </label>
+    </div>
+    <div class="lookup-box">
+      <input [(ngModel)]="lookupUserId" placeholder="Lookup user by GUID..." />
+      <button type="button" (click)="inspectUser()" class="btn-secondary">Inspect User</button>
+    </div>
+  </div>
+
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+  <div *ngIf="statusMessage" class="success-banner">{{ statusMessage }}</div>
+  <div *ngIf="isLoading" class="loader">Loading candidates...</div>
+
+  <table class="admin-table" *ngIf="!isLoading">
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let c of candidates">
+        <td>{{ c.username }}</td>
+        <td>{{ c.email }}</td>
+        <td>{{ c.phoneNumber }}</td>
+        <td>{{ roleLabel(c.role) }}</td>
+        <td>
+          <span [class]="c.isVerified ? 'status-verified' : 'status-pending'">
+            {{ c.isVerified ? 'Verified' : 'Pending' }}
+          </span>
+        </td>
+        <td>
+          <button (click)="verifyCandidate(c.userId)" class="btn-verify" *ngIf="!c.isVerified">Verify</button>
+          <button (click)="inspectUser(c.userId)" class="btn-inspect">Inspect</button>
+        </td>
+      </tr>
+      <tr *ngIf="candidates.length === 0">
+        <td colspan="6" style="text-align: center;">No candidate accounts found.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="pendingDocs.length > 0" class="detail-card">
+    <h3>Pending Document Verifications ({{ pendingDocs.length }})</h3>
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>User ID</th>
+          <th>Document Type</th>
+          <th>File</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let doc of pendingDocs">
+          <td>{{ doc.userId }}</td>
+          <td>{{ doc.documentType }}</td>
+          <td><a [href]="doc.fileUrl" target="_blank" rel="noopener">Open File</a></td>
+          <td><button (click)="verifyDoc(doc.documentId)" class="btn-verify">Verify Document</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="inspectedUser" class="detail-card">
+    <h3>Account Details: {{ inspectedUser.username }}</h3>
+    <p><strong>User ID:</strong> {{ inspectedUser.userId }}</p>
+    <p><strong>Email:</strong> {{ inspectedUser.email }} &middot; <strong>Phone:</strong> {{ inspectedUser.phoneNumber }}</p>
+    <p><strong>Role:</strong> {{ roleLabel(inspectedUser.role) }} &middot; <strong>Verified:</strong> {{ inspectedUser.isVerified ? 'Yes' : 'No' }}</p>
+    <button *ngIf="!inspectedUser.isVerified" (click)="verifyCandidate(inspectedUser.userId)" class="btn-verify">Verify Account</button>
+
+    <div *ngIf="inspectedProfile; else noProfileTpl" class="profile-box">
+      <h4>Profile Summary</h4>
+      <p><strong>Full Name:</strong> {{ inspectedProfile.fullName }} ({{ inspectedProfile.gender }})</p>
+      <p><strong>Religion:</strong> {{ inspectedProfile.religion || 'N/A' }} &middot; <strong>Education:</strong> {{ inspectedProfile.education || 'N/A' }}</p>
+      <p><strong>Location:</strong> {{ inspectedProfile.city || '' }} {{ inspectedProfile.state || '' }} {{ inspectedProfile.country || '' }}</p>
+    </div>
+    <ng-template #noProfileTpl>
+      <p class="muted">This user has not created a profile yet.</p>
+    </ng-template>
+  </div>
+</div>

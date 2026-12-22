@@ -1,0 +1,46 @@
+<header class="navbar">
+  <a routerLink="/" class="brand">💍 {{ title() }}</a>
+
+  <nav class="nav-links">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+    <a routerLink="/services" routerLinkActive="active">Services</a>
+    <a routerLink="/membership" routerLinkActive="active">Membership</a>
+    <a routerLink="/success-stories" routerLinkActive="active">Stories</a>
+    <a routerLink="/about" routerLinkActive="active">About</a>
+    <a routerLink="/contact" routerLinkActive="active">Contact</a>
+
+    <ng-container *ngIf="authService.isAuthenticated()">
+      <span class="divider">|</span>
+      <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+      <a routerLink="/matches" routerLinkActive="active">Matches</a>
+      <a routerLink="/messages" routerLinkActive="active">Messages</a>
+      <a routerLink="/payments" routerLinkActive="active">Payments</a>
+      <a routerLink="/profile/edit" routerLinkActive="active">Profile</a>
+    </ng-container>
+
+    <ng-container *ngIf="authService.isStaff()">
+      <span class="divider">|</span>
+      <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Admin</a>
+      <a routerLink="/admin/candidates" routerLinkActive="active">Candidates</a>
+      <a routerLink="/admin/payments" routerLinkActive="active">Admin Payments</a>
+      <a routerLink="/admin/reports" routerLinkActive="active">Reports</a>
+    </ng-container>
+  </nav>
+
+  <div class="auth-actions">
+    <ng-container *ngIf="!authService.isAuthenticated(); else loggedInTpl">
+      <a routerLink="/login" class="btn-outline">Sign In</a>
+      <a routerLink="/register" class="btn-solid">Register</a>
+    </ng-container>
+    <ng-template #loggedInTpl>
+      <span class="user-pill">
+        {{ authService.currentUser()?.username }} ({{ roleLabel(authService.currentUser()?.role) }})
+      </span>
+      <button type="button" (click)="authService.logout()" class="btn-outline">Logout</button>
+    </ng-template>
+  </div>
+</header>
+
+<main class="main-content">
+  <router-outlet />
+</main>

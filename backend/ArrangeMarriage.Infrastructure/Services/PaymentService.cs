@@ -31,6 +31,11 @@ namespace ArrangeMarriage.Infrastructure.Services
             return payment;
         }
 
+        public async Task<Payment?> GetPaymentByIdAsync(Guid paymentId)
+        {
+            return await _context.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.PaymentId == paymentId);
+        }
+
         public async Task<IEnumerable<Payment>> GetUserPaymentsAsync(Guid userId)
         {
             return await _context.Payments

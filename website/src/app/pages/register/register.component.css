@@ -1,0 +1,12 @@
+.page-container { padding: 2rem; font-family: sans-serif; text-align: center; }
+h1 { margin-bottom: 1.5rem; }
+p { margin-bottom: 2rem; }
+.register-card { max-width: 500px; margin: 0 auto; padding: 2rem; border: 1px solid #ddd; border-radius: 15px; background: #fff; text-align: left; }
+.form-group { margin-bottom: 1rem; display: flex; flex-direction: column; }
+.form-group label { margin-bottom: 0.5rem; font-weight: bold; }
+.form-group input, .form-group select { padding: 0.8rem; border: 1px solid #ccc; border-radius: 5px; }
+button { background: #d32f2f; color: white; border: none; padding: 1rem; border-radius: 5px; cursor: pointer; width: 100%; font-size: 1.1rem; margin-top: 1rem; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.error-banner { background: #ffebee; color: #c62828; padding: 0.75rem 1rem; border-radius: 5px; margin-bottom: 1rem; }
+.success-banner { background: #e8f5e9; color: #2e7d32; padding: 0.75rem 1rem; border-radius: 5px; margin-bottom: 1rem; }
+.switch-link { margin-top: 1rem; text-align: center; margin-bottom: 0; }

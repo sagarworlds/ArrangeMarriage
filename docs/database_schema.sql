@@ -174,6 +174,16 @@ CREATE TABLE marriage_successes (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 13. Messages Table
+CREATE TABLE messages (
+    message_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sender_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    receiver_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    content TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Indices for performance
 CREATE INDEX idx_profiles_gender ON profiles(gender);
 CREATE INDEX idx_profiles_religion ON profiles(religion);
@@ -181,3 +191,4 @@ CREATE INDEX idx_profiles_caste ON profiles(caste_community);
 CREATE INDEX idx_proposals_status ON proposals(status);
 CREATE INDEX idx_payments_user ON payments(user_id);
 CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_messages_participants ON messages(sender_id, receiver_id);

@@ -12,6 +12,7 @@ class MatchMakerApp extends StatelessWidget {
       title: 'MatchMaker',
       theme: ThemeData(
         primarySwatch: Colors.red,
+        useMaterial3: true,
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
       home: LoginScreen(),

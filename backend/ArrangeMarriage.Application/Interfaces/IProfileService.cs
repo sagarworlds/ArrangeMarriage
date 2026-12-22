@@ -38,11 +38,17 @@ namespace ArrangeMarriage.Application.Interfaces
         /// <returns>True when saved; false when the profile does not exist.</returns>
         Task<bool> UpdateFamilyDetailsAsync(FamilyDetail detail);
 
+        /// <summary>Returns the family details for <paramref name="profileId"/>, or null if not created yet.</summary>
+        Task<FamilyDetail?> GetFamilyDetailsByProfileIdAsync(Guid profileId);
+
         /// <summary>
         /// Creates or updates the partner preferences of profile <c>preference.ProfileId</c>. Row identity is kept
         /// from the stored row (or generated when creating).
         /// </summary>
         /// <returns>True when saved; false when the profile does not exist.</returns>
         Task<bool> UpdatePreferencesAsync(PartnerPreference preference);
+
+        /// <summary>Returns the partner preferences for <paramref name="profileId"/>, or null if not created yet.</summary>
+        Task<PartnerPreference?> GetPreferencesByProfileIdAsync(Guid profileId);
     }
 }

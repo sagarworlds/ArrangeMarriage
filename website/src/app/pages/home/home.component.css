@@ -1,0 +1,6 @@
+.home-container { text-align: center; padding: 2rem; font-family: Arial, sans-serif; }
+header h1 { font-size: 3rem; color: #d32f2f; }
+.cta { margin: 2rem 0; }
+button { padding: 1rem 2rem; font-size: 1.2rem; margin: 0 1rem; cursor: pointer; background: #d32f2f; color: white; border: none; border-radius: 5px; }
+.features { display: flex; justify-content: space-around; margin-top: 3rem; }
+.feature-card { width: 30%; padding: 1rem; border: 1px solid #ddd; border-radius: 10px; }

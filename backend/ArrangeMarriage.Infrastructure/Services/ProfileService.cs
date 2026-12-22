@@ -82,6 +82,12 @@ namespace ArrangeMarriage.Infrastructure.Services
         }
 
         /// <inheritdoc />
+        public async Task<FamilyDetail?> GetFamilyDetailsByProfileIdAsync(Guid profileId)
+        {
+            return await _context.FamilyDetails.AsNoTracking().FirstOrDefaultAsync(f => f.ProfileId == profileId);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdatePreferencesAsync(PartnerPreference preference)
         {
             if (!await ProfileExistsAsync(preference.ProfileId)) return false;
@@ -98,6 +104,12 @@ namespace ArrangeMarriage.Infrastructure.Services
 
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        /// <inheritdoc />
+        public async Task<PartnerPreference?> GetPreferencesByProfileIdAsync(Guid profileId)
+        {
+            return await _context.PartnerPreferences.AsNoTracking().FirstOrDefaultAsync(p => p.ProfileId == profileId);
         }
 
         private Task<bool> ProfileExistsAsync(Guid profileId) =>

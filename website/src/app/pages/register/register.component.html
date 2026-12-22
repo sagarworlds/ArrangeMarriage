@@ -1,0 +1,42 @@
+<div class="page-container">
+  <h1 style="color: #d32f2f;">Create Your Account</h1>
+  <p>Join thousands of others in finding their perfect life partner.</p>
+  <div class="register-card">
+    <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+    <div *ngIf="successMessage" class="success-banner">{{ successMessage }}</div>
+
+    <form (ngSubmit)="register()" #registerForm="ngForm">
+      <div class="form-group">
+        <label>Username (min 3 characters)</label>
+        <input [(ngModel)]="user.username" name="username" type="text" required minlength="3" maxlength="50">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input [(ngModel)]="user.email" name="email" type="email" required email maxlength="100">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input [(ngModel)]="user.phoneNumber" name="phone" type="tel" required maxlength="20">
+      </div>
+      <div class="form-group">
+        <label>Password (min 8 characters)</label>
+        <input [(ngModel)]="user.password" name="password" type="password" required minlength="8" maxlength="128">
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select [(ngModel)]="user.role" name="role">
+          <option [ngValue]="UserRole.Bride">Bride</option>
+          <option [ngValue]="UserRole.Groom">Groom</option>
+          <option [ngValue]="UserRole.Family">Family</option>
+        </select>
+      </div>
+      <button type="submit" [disabled]="!registerForm.form.valid || isSubmitting">
+        {{ isSubmitting ? 'Creating Account...' : 'Register Now' }}
+      </button>
+    </form>
+
+    <p class="switch-link">
+      Already registered? <a routerLink="/login">Sign in</a>
+    </p>
+  </div>
+</div>

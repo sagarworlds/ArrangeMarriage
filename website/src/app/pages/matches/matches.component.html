@@ -1,0 +1,47 @@
+<div class="page-container">
+  <h1 class="title">Find Your Match</h1>
+  <button (click)="loadMatches()" class="search-btn" [disabled]="isLoading">
+    {{ isLoading ? 'Searching...' : 'Refresh Matches' }}
+  </button>
+
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+  <div *ngIf="statusMessage" class="success-banner">{{ statusMessage }}</div>
+  <div *ngIf="isLoading" class="loader">Searching for compatible partners...</div>
+
+  <div *ngIf="!isLoading && matches.length === 0 && !errorMessage" class="empty-state">
+    <p>No compatible matches found yet. Make sure you have created your profile and saved your partner preferences.</p>
+    <a routerLink="/profile/edit" class="setup-link">Configure Profile & Partner Preferences</a>
+  </div>
+
+  <div class="matches-grid" *ngIf="!isLoading && matches.length > 0">
+    <div *ngFor="let match of matches" class="match-card">
+      <div class="photo-placeholder">👤</div>
+      <h3>{{ match.fullName }}</h3>
+      <div class="badges">
+        <span class="score-badge" *ngIf="match.matchScore != null">{{ match.matchScore }}% Match</span>
+        <span class="astro-badge" *ngIf="match.horoscopeMatchScore != null">🔮 {{ match.horoscopeMatchScore }}/36 Gunas</span>
+      </div>
+      <p><strong>Gender:</strong> {{ match.gender }}</p>
+      <p><strong>Marital Status:</strong> {{ maritalLabel(match.maritalStatus) }}</p>
+      <p *ngIf="match.religion"><strong>Religion:</strong> {{ match.religion }} <span *ngIf="match.casteCommunity">({{ match.casteCommunity }})</span></p>
+      <p *ngIf="match.education"><strong>Education:</strong> {{ match.education }}</p>
+      <p *ngIf="match.occupation"><strong>Occupation:</strong> {{ match.occupation }}</p>
+      <p *ngIf="match.city || match.country"><strong>Location:</strong> {{ match.city || '' }} {{ match.country || '' }}</p>
+
+      <input
+        type="text"
+        class="note-input"
+        [(ngModel)]="proposalNotes[match.userId]"
+        placeholder="Optional note with proposal..."
+        [disabled]="hasSentProposal(match.userId)"
+      />
+      <button
+        (click)="sendProposal(match.userId)"
+        class="propose-btn"
+        [disabled]="hasSentProposal(match.userId) || sendingToId === match.userId"
+      >
+        {{ hasSentProposal(match.userId) ? 'Proposal Sent' : (sendingToId === match.userId ? 'Sending...' : 'Send Proposal') }}
+      </button>
+    </div>
+  </div>
+</div>

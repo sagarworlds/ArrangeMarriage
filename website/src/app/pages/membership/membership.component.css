@@ -1,0 +1,9 @@
+.page-container { padding: 2rem; font-family: sans-serif; text-align: center; }
+h1 { color: #d32f2f; margin-bottom: 1.5rem; }
+.pricing-table { display: flex; justify-content: center; gap: 2rem; margin-top: 2rem; }
+.plan { padding: 2rem; border: 1px solid #ddd; border-radius: 15px; width: 250px; display: flex; flex-direction: column; transition: 0.3s; }
+.plan.popular { border: 3px solid #d32f2f; transform: scale(1.1); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+.price { font-size: 2rem; font-weight: bold; margin: 1rem 0; color: #333; }
+ul { list-style: none; padding: 0; margin-bottom: 2rem; text-align: left; }
+ul li { margin-bottom: 0.5rem; }
+button { background: #d32f2f; color: white; border: none; padding: 0.8rem; border-radius: 5px; cursor: pointer; }

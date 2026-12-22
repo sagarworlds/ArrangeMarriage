@@ -1,0 +1,55 @@
+<div class="page-container">
+  <h1 class="title">My Payments</h1>
+
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+  <div *ngIf="statusMessage" class="success-banner">{{ statusMessage }}</div>
+
+  <div class="payment-actions">
+    <select [(ngModel)]="selectedFeeType" (ngModelChange)="onPlanChange()" class="field-input">
+      <option value="Basic Membership">Basic Membership (₹5,000)</option>
+      <option value="Premium Membership">Premium Membership (₹15,000)</option>
+      <option value="VIP Membership">VIP Membership (₹50,000)</option>
+      <option value="Registration">Registration Fee</option>
+      <option value="Matchmaking">Matchmaking Fee</option>
+      <option value="Success">Success Fee</option>
+    </select>
+    <input type="number" [(ngModel)]="amount" min="1" class="field-input" placeholder="Amount">
+    <select [(ngModel)]="selectedPaymentType" class="field-input">
+      <option [ngValue]="PaymentType.UPI">UPI</option>
+      <option [ngValue]="PaymentType.Card">Card</option>
+      <option [ngValue]="PaymentType.NetBanking">NetBanking</option>
+      <option [ngValue]="PaymentType.Cash">Cash</option>
+    </select>
+    <button (click)="makePayment()" [disabled]="isProcessing || amount <= 0" class="pay-btn">
+      {{ isProcessing ? 'Submitting...' : 'Submit Payment' }}
+    </button>
+  </div>
+
+  <div class="payment-list">
+    <table class="payment-table">
+      <thead>
+        <tr>
+          <th>Payment ID</th>
+          <th>Amount</th>
+          <th>Method</th>
+          <th>Fee Type</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of payments">
+          <td>{{ p.paymentId }}</td>
+          <td>₹{{ p.amount }}</td>
+          <td>{{ typeLabel(p.type) }}</td>
+          <td>{{ p.feeType || 'N/A' }}</td>
+          <td><span [class]="statusClass(p)">{{ statusLabel(p.status) }}</span></td>
+          <td><button (click)="downloadReceipt(p.paymentId)" class="receipt-btn">Download Receipt</button></td>
+        </tr>
+        <tr *ngIf="!isLoading && payments.length === 0">
+          <td colspan="6" style="text-align: center;">No payment records found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

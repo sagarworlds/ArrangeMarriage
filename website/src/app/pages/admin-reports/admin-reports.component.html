@@ -1,0 +1,68 @@
+<div class="page-container">
+  <h1 class="title">Business Reports</h1>
+
+  <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+
+  <h2>Platform Overview</h2>
+  <div class="stats-grid" *ngIf="overview">
+    <div class="stat-card">
+      <div class="label">Total Users</div>
+      <div class="value">{{ overview.totalUsers }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Verified Accounts</div>
+      <div class="value">{{ overview.verifiedUsers }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Active Subscriptions</div>
+      <div class="value">{{ overview.activeSubscriptions }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Successful Marriages</div>
+      <div class="value">{{ overview.successfulMarriages }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Revenue</div>
+      <div class="value">₹{{ overview.totalRevenue }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Pending Payments</div>
+      <div class="value">{{ overview.pendingPaymentsCount }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Pending Documents</div>
+      <div class="value">{{ overview.pendingDocumentsCount }}</div>
+    </div>
+  </div>
+
+  <div class="member-report-box">
+    <h2>Member Activity Summary</h2>
+    <div class="lookup-row">
+      <input [(ngModel)]="memberUserId" placeholder="Enter Member User ID (GUID)" />
+      <button (click)="loadMemberReport()" class="btn-primary">Generate Member Summary</button>
+    </div>
+
+    <div class="stats-grid" *ngIf="memberSummary">
+      <div class="stat-card">
+        <div class="label">Total Proposals</div>
+        <div class="value">{{ memberSummary.proposalsTotal }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Accepted / Progressed</div>
+        <div class="value">{{ memberSummary.proposalsAcceptedOrLater }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Meetings</div>
+        <div class="value">{{ memberSummary.meetingsTotal }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Paid Revenue</div>
+        <div class="value">₹{{ memberSummary.paidTotal }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Pending / Overdue</div>
+        <div class="value">₹{{ memberSummary.pendingTotal }}</div>
+      </div>
+    </div>
+  </div>
+</div>

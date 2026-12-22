@@ -15,10 +15,17 @@ namespace ArrangeMarriage.API.Controllers
     public class MeetingController : ControllerBase
     {
         private readonly IMeetingService _meetingService;
+        private readonly IUserService _userService;
+        private readonly INotificationService _notificationService;
 
-        public MeetingController(IMeetingService meetingService)
+        public MeetingController(
+            IMeetingService meetingService,
+            IUserService userService,
+            INotificationService notificationService)
         {
             _meetingService = meetingService;
+            _userService = userService;
+            _notificationService = notificationService;
         }
 
         [Authorize(Roles = "Admin,Staff")]
@@ -27,7 +34,24 @@ namespace ArrangeMarriage.API.Controllers
         {
             try
             {
-                return Ok(await _meetingService.ScheduleMeetingAsync(meeting));
+                var created = await _meetingService.ScheduleMeetingAsync(meeting);
+                var withProposal = await _meetingService.GetMeetingByIdAsync(created.MeetingId);
+                if (withProposal?.Proposal != null)
+                {
+                    var participants = new[] { withProposal.Proposal.SenderId, withProposal.Proposal.ReceiverId }.Distinct();
+                    foreach (var participantId in participants)
+                    {
+                        var user = await _userService.GetUserByIdAsync(participantId);
+                        if (user != null)
+                        {
+                            await _notificationService.SendEmailAsync(
+                                user.Email,
+                                "Meeting Scheduled",
+                                $"A match meeting has been scheduled for {created.MeetingDate:u}.");
+                        }
+                    }
+                }
+                return Ok(created);
             }
             catch (KeyNotFoundException)
             {

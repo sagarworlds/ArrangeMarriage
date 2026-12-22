@@ -1,0 +1,47 @@
+<div class="page-container">
+  <h1 class="title">My Messages</h1>
+  <div *ngIf="connectionError" class="error-banner">{{ connectionError }}</div>
+
+  <div class="chat-wrapper">
+    <div class="chat-list">
+      <div class="new-chat-box">
+        <input [(ngModel)]="newPartnerId" placeholder="Partner User ID (GUID)" />
+        <button type="button" (click)="openConversationById()">Open</button>
+      </div>
+      <div *ngIf="chats.length === 0" class="chat-empty-list">
+        No proposal contacts yet. Enter a recipient User ID above to start chatting.
+      </div>
+      <div *ngFor="let chat of chats" class="chat-item" (click)="selectChat(chat)" [class.active]="selectedChat?.id === chat.id">
+        <div class="avatar">👤</div>
+        <div class="chat-info">
+          <div class="chat-header">
+            <span class="name">{{ chat.name }}</span>
+            <span class="time">{{ chat.timestamp }}</span>
+          </div>
+          <p class="last-msg">{{ chat.lastMsg }}</p>
+        </div>
+        <div *ngIf="chat.unread" class="unread-dot"></div>
+      </div>
+    </div>
+
+    <div class="chat-window" *ngIf="selectedChat">
+      <div class="chat-header">
+        <h3>{{ selectedChat.name }} ({{ selectedChat.id }})</h3>
+      </div>
+      <div class="message-area">
+        <div *ngFor="let m of messages" class="message" [class.me]="m.sender === 'Me'">
+          <div class="text">{{ m.text }}</div>
+          <span class="time">{{ m.time }}</span>
+        </div>
+      </div>
+      <div class="input-area">
+        <input [(ngModel)]="messageText" (keyup.enter)="sendMessage()" placeholder="Type a message...">
+        <button (click)="sendMessage()" [disabled]="!isConnected">Send</button>
+      </div>
+    </div>
+
+    <div class="chat-empty" *ngIf="!selectedChat">
+      <p>Select a conversation to start chatting</p>
+    </div>
+  </div>
+</div>
