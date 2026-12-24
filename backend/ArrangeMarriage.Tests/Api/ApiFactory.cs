@@ -5,6 +5,7 @@ using ArrangeMarriage.API.Dtos;
 using ArrangeMarriage.Application.Interfaces;
 using ArrangeMarriage.Domain.Entities;
 using ArrangeMarriage.Infrastructure.Persistence;
+using ArrangeMarriage.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR;
@@ -18,8 +19,9 @@ namespace ArrangeMarriage.Tests.Api
     public sealed record TestUser(Guid UserId, string Email, string Password, string Token);
 
     /// <summary>
-    /// Hosts the real API in-process with the same pipeline as production (auth, controllers, SignalR),
-    /// replacing only PostgreSQL with an isolated in-memory database and supplying test secrets.
+    /// Hosts the real API in-process with the same pipeline as production (auth, controllers, SignalR), supplying test
+    /// secrets and an isolated database: in-memory by default, or a freshly migrated real PostgreSQL database when
+    /// <c>TEST_POSTGRES_CONNECTION</c> is set (see <see cref="PostgresTestServer"/>).
     /// </summary>
     public sealed class ApiFactory : WebApplicationFactory<Program>
     {
@@ -27,6 +29,24 @@ namespace ArrangeMarriage.Tests.Api
         public const string DefaultPassword = "Passw0rd!-for-tests";
 
         private readonly string _databaseName = Guid.NewGuid().ToString();
+        private readonly string? _postgresDatabase;
+        private bool _postgresDatabaseDropped;
+
+        public ApiFactory()
+        {
+            if (PostgresTestServer.IsConfigured)
+            {
+                _postgresDatabase = PostgresTestServer.NewDatabaseName();
+                PostgresTestServer.CreateDatabase(_postgresDatabase);
+                MigrateDatabase(_postgresDatabase);
+            }
+        }
+
+        /// <summary>True when this factory runs on real PostgreSQL rather than the in-memory provider.</summary>
+        public bool UsesPostgres => _postgresDatabase != null;
+
+        /// <summary>Connection string of this factory's PostgreSQL database; only valid when <see cref="UsesPostgres"/>.</summary>
+        public string PostgresConnectionString => PostgresTestServer.ConnectionStringFor(_postgresDatabase!);
 
         /// <summary>User ids (as strings) whose SignalR connect work should be artificially slowed, and by how much.</summary>
         public ConcurrentDictionary<string, TimeSpan> SlowConnectUsers { get; } = new();
@@ -54,8 +74,39 @@ namespace ArrangeMarriage.Tests.Api
                     .ToList();
                 foreach (var descriptor in leftovers) services.Remove(descriptor);
 
-                services.AddDbContext<ApplicationDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+                services.AddDbContext<ApplicationDbContext>(options =>
+                {
+                    if (_postgresDatabase != null) options.UseApplicationDatabase(PostgresConnectionString);
+                    else options.UseInMemoryDatabase(_databaseName);
+                });
             });
+        }
+
+        private static void MigrateDatabase(string database)
+        {
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>();
+            options.UseApplicationDatabase(PostgresTestServer.ConnectionStringFor(database));
+            using var context = new ApplicationDbContext(options.Options);
+            context.Database.Migrate();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing) DropPostgresDatabase();
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            await base.DisposeAsync();
+            DropPostgresDatabase();
+        }
+
+        private void DropPostgresDatabase()
+        {
+            if (_postgresDatabase == null || _postgresDatabaseDropped) return;
+            _postgresDatabaseDropped = true;
+            PostgresTestServer.DropDatabase(_postgresDatabase);
         }
 
         /// <summary>Runs <paramref name="action"/> against the app's database in a fresh DI scope.</summary>

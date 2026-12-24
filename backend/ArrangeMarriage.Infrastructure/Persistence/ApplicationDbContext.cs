@@ -1,8 +1,16 @@
-using Microsoft.EntityFrameworkCore;
+using System;
+using System.Linq;
 using ArrangeMarriage.Domain.Entities;
+using ArrangeMarriage.Infrastructure.Persistence.Conventions;
+using Microsoft.EntityFrameworkCore;
 
 namespace ArrangeMarriage.Infrastructure.Persistence
 {
+    /// <summary>
+    /// The application's database. Table and column mappings live in <c>Configurations/</c> (one class per entity);
+    /// rules that apply to every entity live in <see cref="ConfigureConventions"/>. The database schema is created and
+    /// changed only through migrations (see <c>Migrations/</c>).
+    /// </summary>
     public class ApplicationDbContext : DbContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
@@ -23,47 +31,30 @@ namespace ArrangeMarriage.Infrastructure.Persistence
         public DbSet<MarriageSuccess> MarriageSuccesses { get; set; } = null!;
         public DbSet<Message> Messages { get; set; } = null!;
 
+        /// <inheritdoc />
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            // Enums are stored as their names ("Admin", "NeverMarried"), not numbers: readable in SQL, and
+            // reordering or inserting enum members can never silently change the meaning of stored rows.
+            var domainEnums = typeof(User).Assembly.GetTypes()
+                .Where(type => type.IsEnum && type.Namespace == typeof(User).Namespace);
+            foreach (var enumType in domainEnums)
+            {
+                configurationBuilder.Properties(enumType).HaveConversion<string>().HaveMaxLength(32);
+            }
+
+            // All timestamps are UTC (see UtcDateTimeConverter).
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+            configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
+
+            // Money: up to 9,999,999,999,999.99. Individual columns can be narrower.
+            configurationBuilder.Properties<decimal>().HavePrecision(15, 2);
+        }
+
+        /// <inheritdoc />
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            base.OnModelCreating(modelBuilder);
-
-            // EF's convention only recognises "Id" or "<TypeName>Id" as a primary key. These entities use
-            // shorter key names (matching the SQL schema), so without explicit keys EF fails to build the
-            // model and every database call throws.
-            modelBuilder.Entity<MarriageSuccess>().HasKey(e => e.SuccessId);
-            modelBuilder.Entity<MeetingFeedback>().HasKey(e => e.FeedbackId);
-            modelBuilder.Entity<MembershipPackage>().HasKey(e => e.PackageId);
-            modelBuilder.Entity<PartnerPreference>().HasKey(e => e.PreferenceId);
-
-            modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
-            modelBuilder.Entity<User>().HasIndex(u => u.PhoneNumber).IsUnique();
-
-            modelBuilder.Entity<Profile>()
-                .HasOne(p => p.User)
-                .WithOne(u => u.Profile)
-                .HasForeignKey<Profile>(p => p.UserId);
-
-            modelBuilder.Entity<FamilyDetail>()
-                .HasOne(f => f.Profile)
-                .WithOne(p => p.FamilyDetail)
-                .HasForeignKey<FamilyDetail>(f => f.ProfileId);
-
-            modelBuilder.Entity<PartnerPreference>()
-                .HasOne(pp => pp.Profile)
-                .WithOne(p => p.PartnerPreference)
-                .HasForeignKey<PartnerPreference>(pp => pp.ProfileId);
-
-            modelBuilder.Entity<Message>()
-                .HasOne(m => m.Sender)
-                .WithMany()
-                .HasForeignKey(m => m.SenderId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<Message>()
-                .HasOne(m => m.Receiver)
-                .WithMany()
-                .HasForeignKey(m => m.ReceiverId)
-                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
         }
     }
 }

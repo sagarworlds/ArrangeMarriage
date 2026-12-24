@@ -99,15 +99,9 @@ namespace ArrangeMarriage.Tests.Api
         public async Task AddMeetingFeedback_AcceptsMeetingAndUserIds()
         {
             var member = await _factory.CreateUserAsync();
-            var meetingId = await _factory.WithDbAsync(async db =>
-            {
-                var proposal = new Proposal { SenderId = member.UserId, ReceiverId = Guid.NewGuid() };
-                var meeting = new Meeting { ProposalId = proposal.ProposalId, MeetingDate = DateTime.UtcNow.AddDays(1) };
-                db.Proposals.Add(proposal);
-                db.Meetings.Add(meeting);
-                await db.SaveChangesAsync();
-                return meeting.MeetingId;
-            });
+            var other = await _factory.CreateUserAsync(); // a real receiver: PostgreSQL enforces the foreign key
+            var proposalId = await _factory.SeedProposalAsync(member.UserId, other.UserId);
+            var meetingId = await _factory.SeedMeetingAsync(proposalId);
             using var client = _factory.ClientFor(member);
 
             var response = await client.PostAsJsonAsync("/api/meeting/feedback",

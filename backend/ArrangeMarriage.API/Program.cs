@@ -5,6 +5,7 @@ using ArrangeMarriage.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using ArrangeMarriage.API.ErrorHandling;
 using ArrangeMarriage.API.Hubs;
 using ArrangeMarriage.API.Security;
 using ArrangeMarriage.API.Serialization;
@@ -31,6 +32,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddSignalR();
+
+// Turns database constraint violations (too-long value, duplicate, missing parent...) into 400/409 instead of 500.
+builder.Services.AddExceptionHandler<DatabaseExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddCors(options =>
 {
@@ -89,7 +94,7 @@ builder.Services.AddAuthorization();
 
 // Database Configuration
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseApplicationDatabase(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Dependency Injection
 builder.Services.AddScoped<IUserService, UserService>();
@@ -105,6 +110,16 @@ builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 
 var app = builder.Build();
+
+// Optional: create or upgrade the database schema at startup. On in Development for convenience; production
+// deployments apply migrations explicitly (see README), so this stays off unless enabled.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var migrationScope = app.Services.CreateScope();
+    migrationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+}
+
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

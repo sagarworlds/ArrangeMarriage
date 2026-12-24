@@ -69,17 +69,43 @@ The workspace is divided into three primary components:
 
 ### Database Setup
 
-1. Create a PostgreSQL database named `ArrangeMarriageDb`.
-2. Execute the SQL initialization script to create tables and enums. (If you keep the `docs/database_schema.sql` file locally, run that script. If not, use EF Core migrations.)
-
-Example (psql):
+The schema is created by EF Core migrations (`backend/ArrangeMarriage.Infrastructure/Persistence/Migrations`). `docs/database_schema.sql` is generated from them, so all three ways below produce the same database. Create an empty PostgreSQL database first:
 
 ```bash
 createdb ArrangeMarriageDb
-psql -d ArrangeMarriageDb -f ./docs/database_schema.sql
 ```
 
-> Tip: If you prefer migrations, run migrations from the backend project using `dotnet ef database update` after configuring the connection string.
+Then use **one** of:
+
+1. **Let the API do it (easiest for development).** In `Development` the API applies pending migrations at startup (`Database:MigrateOnStartup`). Just run it, see *Backend Startup*.
+2. **Run the SQL script:**
+
+   ```bash
+   psql -d ArrangeMarriageDb -f ./docs/database_schema.sql
+   ```
+
+3. **Use the EF tool** (pinned in `dotnet-tools.json`):
+
+   ```bash
+   dotnet tool restore
+   ConnectionStrings__DefaultConnection="Host=localhost;Database=ArrangeMarriageDb;Username=postgres;Password=<password>" \
+     dotnet ef database update --project backend/ArrangeMarriage.Infrastructure --startup-project backend/ArrangeMarriage.API
+   ```
+
+> **Upgrading from the old hand-written schema?** Earlier versions of `docs/database_schema.sql` created tables the application could not read (different column types and PostgreSQL enum types). Drop and recreate such a database (`dropdb ArrangeMarriageDb && createdb ArrangeMarriageDb`); applying the new schema on top of it will fail with "relation already exists".
+
+#### Changing the schema (for developers)
+
+Change the entity or its mapping (`Persistence/Configurations/`), then add a migration and regenerate the SQL file:
+
+```bash
+dotnet ef migrations add <DescriptiveName> \
+  --project backend/ArrangeMarriage.Infrastructure --startup-project backend/ArrangeMarriage.API \
+  --output-dir Persistence/Migrations
+./scripts/generate-schema-sql.sh
+```
+
+Commit both. Two tests enforce this: one fails if the model has changes no migration captures, the other if `docs/database_schema.sql` differs from what the migrations generate.
 
 ### Backend Startup
 
@@ -106,8 +132,15 @@ dotnet run --project ArrangeMarriage.API
 dotnet test
 ```
 
+   To run them against a real PostgreSQL as well (this is what CI does), point `TEST_POSTGRES_CONNECTION` at a server where the user may create databases. Every test class gets its own freshly migrated database, dropped afterwards:
+
+```bash
+TEST_POSTGRES_CONNECTION="Host=localhost;Username=postgres;Password=<password>" dotnet test
+```
+
 #### Secrets and configuration
 
+- `Database:MigrateOnStartup` (`Database__MigrateOnStartup`) makes the API apply pending migrations when it starts. It is on in `Development` and off everywhere else, where you should apply migrations deliberately (options 2 or 3 above).
 - In `Development`, the API uses a throwaway signing key from `appsettings.Development.json`.
 - In any other environment you must provide `Jwt__Key` (at least 32 characters). The API refuses to start without it. Use environment variables or `dotnet user-secrets`; never commit real secrets.
 - Set `Payments__WebhookSecret` to the shared secret used to sign payment-provider webhooks (HMAC-SHA256 of the raw request body, sent as a hex string in the `X-Signature` header). Without it, `/api/payment/webhook` returns `503`.

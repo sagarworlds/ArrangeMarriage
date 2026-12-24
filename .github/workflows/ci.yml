@@ -20,6 +20,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # A real PostgreSQL for the second test run and the schema-script check below. The in-memory provider used by
+    # the first run enforces no constraints, column types or migrations, so it cannot catch database problems.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -35,8 +55,23 @@ jobs:
       - name: Build
         run: dotnet build backend/ArrangeMarriage.slnx --configuration Release --no-restore
 
-      - name: Test
+      - name: Test (in-memory database)
         run: dotnet test backend/ArrangeMarriage.slnx --configuration Release --no-build --verbosity normal
+
+      # Same suite against real PostgreSQL: each test class gets its own freshly migrated database.
+      - name: Test (real PostgreSQL)
+        env:
+          TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Username=postgres;Password=postgres
+        run: dotnet test backend/ArrangeMarriage.slnx --configuration Release --no-build --verbosity normal
+
+      # The README tells people to load docs/database_schema.sql with psql, so prove that path works, twice
+      # (the script is idempotent).
+      - name: Documented schema script applies cleanly
+        run: |
+          createdb schema_script_check
+          psql -d schema_script_check -v ON_ERROR_STOP=1 -q -f docs/database_schema.sql
+          psql -d schema_script_check -v ON_ERROR_STOP=1 -q -f docs/database_schema.sql
+          psql -d schema_script_check -tAc "select count(*) || ' tables' from information_schema.tables where table_schema = 'public'"
 
   website:
     name: Website (build & test)

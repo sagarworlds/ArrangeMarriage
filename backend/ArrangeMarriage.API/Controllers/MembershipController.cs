@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using ArrangeMarriage.API.Security;
 using ArrangeMarriage.Application.Interfaces;
@@ -39,6 +40,12 @@ namespace ArrangeMarriage.API.Controllers
             if (string.IsNullOrWhiteSpace(package.Name) || package.Price < 0 || package.DurationDays <= 0)
             {
                 return BadRequest("Package name, non-negative price, and positive duration are required.");
+            }
+
+            // The column is jsonb: the database refuses anything that is not valid JSON, so say so up front.
+            if (package.FeaturesJson != null && !IsValidJson(package.FeaturesJson))
+            {
+                return BadRequest("FeaturesJson must be valid JSON.");
             }
 
             return Ok(await _membershipService.CreatePackageAsync(package));
@@ -83,6 +90,19 @@ namespace ArrangeMarriage.API.Controllers
             var updated = await _membershipService.UpdateSubscriptionStatusAsync(subscriptionId, matched);
             if (!updated) return NotFound();
             return Ok("Subscription status updated successfully");
+        }
+
+        private static bool IsValidJson(string text)
+        {
+            try
+            {
+                using var _ = JsonDocument.Parse(text);
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
     }
 
